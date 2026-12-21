@@ -130,7 +130,7 @@ npm run typecheck
 ## Deployment
 
 Komodo build → GHCR → `komodo_default`, internal-only (no Traefik route, no
-public DNS) — amalit-server reaches it at `http://hadrontool-webfetch:8080`.
+public DNS) — amalit-server reaches it at `http://amatool-webfetch:8080`.
 Secrets come from Doppler at runtime (the image bakes the Doppler CLI; Komodo
 sets only `DOPPLER_TOKEN`). There is no database and no public ingress:
 nothing to migrate, nothing to expose.

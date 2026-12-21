@@ -4,7 +4,7 @@
 # Built by Komodo from this repo's `main`, pushed to GHCR, deployed on the
 # `komodo_default` network as an INTERNAL-ONLY service: no Traefik router, no
 # public DNS. amalit-server reaches it by container name at
-# http://hadrontool-webfetch:8080. Secrets are injected at runtime by Doppler
+# http://amatool-webfetch:8080. Secrets are injected at runtime by Doppler
 # (`doppler run --`), matching the other services — Komodo sets only
 # DOPPLER_TOKEN.
 
