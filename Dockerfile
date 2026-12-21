@@ -1,9 +1,9 @@
-# hadrontool-webfetch — web fetch/request capability tool (stateless ops
+# amatool-webfetch — web fetch/request capability tool (stateless ops
 # plane + the stateful polling plane, spec cor:web:030).
 #
 # Built by Komodo from this repo's `main`, pushed to GHCR, deployed on the
 # `komodo_default` network as an INTERNAL-ONLY service: no Traefik router, no
-# public DNS. hadron-server reaches it by container name at
+# public DNS. amalit-server reaches it by container name at
 # http://hadrontool-webfetch:8080. Secrets are injected at runtime by Doppler
 # (`doppler run --`), matching the other services — Komodo sets only
 # DOPPLER_TOKEN.

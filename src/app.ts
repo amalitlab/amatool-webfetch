@@ -35,7 +35,7 @@ export function createApp(options: AppOptions = {}): Express {
 
   app.get('/info', auth, (_req, res) => {
     res.json({
-      name: 'hadrontool-webfetch',
+      name: 'amatool-webfetch',
       version: VERSION,
       operations: Object.keys(OPERATIONS),
       // #10: the optional redirect control and the ops that take it.

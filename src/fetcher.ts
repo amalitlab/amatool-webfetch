@@ -30,7 +30,7 @@ export const MAX_REDIRECTS = 3;
 export const TOTAL_TIMEOUT_MS = 30_000;
 export const DEFAULT_MAX_BYTES = 2_000_000;
 export const HARD_MAX_BYTES = 5_000_000;
-const USER_AGENT = 'hadrontool-webfetch/0.1 (+https://hadronmemory.com)';
+const USER_AGENT = 'amatool-webfetch/0.1 (+https://us.amalit.ai)';
 
 /** Caller-supplied credential — built into a header, never stored or logged. */
 export type AuthSpec =

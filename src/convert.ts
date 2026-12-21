@@ -1,7 +1,7 @@
 /**
  * HTML normalization for fetch-url — sanitize first, then convert, so
  * nothing executable survives into content that lands in an LLM context or
- * a memory node. The sanitize + turndown pipeline mirrors hadrontool-pdf's
+ * a memory node. The sanitize + turndown pipeline mirrors amatool-pdf's
  * html-to-markdown import endpoint (spec cor:cnv:010:01); conversion is
  * lossy by design.
  */

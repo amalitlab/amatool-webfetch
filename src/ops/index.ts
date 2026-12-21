@@ -1,9 +1,9 @@
 /**
- * The operation registry — the hadron-server#628 contract surface.
+ * The operation registry — the amalit-server#628 contract surface.
  *
  * `POST /ops/<operation>`; each operation has ONE zod schema (defineOp parses
  * before the handler runs — no shadow schema to drift from the declared
- * contract; the defineOp pattern is hadrontool-ms-exchange's). The tool is
+ * contract; the defineOp pattern is amatool-ms-exchange's). The tool is
  * stateless: no idempotency ledger is possible, so core's webfetchClient must
  * never auto-retry non-GET calls.
  *

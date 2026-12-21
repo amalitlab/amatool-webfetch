@@ -1,5 +1,5 @@
 /**
- * The tool's declared contract (#13, companion to hadron-server#4882): a versioned promise core reads before it
+ * The tool's declared contract (#13, companion to amalit-server#4882): a versioned promise core reads before it
  * sends a secret-bearing request, served at GET /ops/contract. It is separate from GET /info, which reports
  * build facts only (ruling, Bill, #139613).
  *

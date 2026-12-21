@@ -38,7 +38,7 @@ if (config.polling.configured) {
 const app = createApp({ polls });
 
 app.listen(config.port, () => {
-  logger.info('hadrontool-webfetch listening', {
+  logger.info('amatool-webfetch listening', {
     port: config.port,
     nodeEnv: config.nodeEnv,
     authEnabled: Boolean(config.serviceToken),

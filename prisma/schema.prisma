@@ -1,6 +1,6 @@
 // The polling plane's job store — the ONE stateful surface of this tool
 // (spec cor:web:030:00: state is scoped to polling; /ops stays stateless).
-// Design: hadrontool-webfetch#4.
+// Design: amatool-webfetch#4.
 
 generator client {
   provider = "prisma-client-js"

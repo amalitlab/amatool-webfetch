@@ -108,7 +108,7 @@ describe('performFetch', () => {
     // The connection was pinned to the validated address and torn down.
     expect(calls[0].pinnedAddresses).toEqual(['93.184.216.34']);
     expect((calls[0].init.dispatcher as { pinned: string[] }).pinned).toEqual(['93.184.216.34']);
-    expect(calls[0].init.headers['user-agent']).toContain('hadrontool-webfetch');
+    expect(calls[0].init.headers['user-agent']).toContain('amatool-webfetch');
     await vi.waitFor(() => expect(closedPins.length).toBe(1));
   });
 
