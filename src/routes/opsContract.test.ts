@@ -1,5 +1,5 @@
 /**
- * #13: GET /ops/contract declares the tool's contract version and capabilities, so core (hadron-server#4882,
+ * #13: GET /ops/contract declares the tool's contract version and capabilities, so core (amalit-server#4882,
  * PR #4898) can refuse to send a credential to a tool that does not promise `redirects-none`.
  *
  * (First pinned for #13.) The pins here go over real HTTP (supertest) on the real app with a stubbed fetch seam. The behaviour tie is the

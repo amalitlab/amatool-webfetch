@@ -1,14 +1,14 @@
-# hadrontool-webfetch
+# amatool-webfetch
 
 Stateless web fetch/request capability tool for the
-[Hadron Memory](https://hadronmemory.com/) platform. It gives headless LLM
+[Amalit Memory](https://us.amalit.ai/) platform. It gives headless LLM
 runs a governed web surface — read pages, probe links, call HTTP APIs
 (including POST) — behind an SSRF-guarded, connection-pinned egress policy.
 
-Design and decisions: hadron-server#628. This is the *stateless* capability-tool
-flavor (like [`hadrontool-pdf`](https://github.com/hadron-memory/hadrontool-pdf)):
+Design and decisions: amalit-server#628. This is the *stateless* capability-tool
+flavor (like [`amatool-pdf`](https://github.com/amalitlab/amatool-pdf)):
 no database, no keys, no connection records. When a fetch needs credentials,
-the caller supplies them inline; **all authorization happens in hadron-server**
+the caller supplies them inline; **all authorization happens in amalit-server**
 before a request reaches this service.
 
 ## Operations
@@ -97,7 +97,7 @@ Every hop of every request: http/https only, URL ≤ 2 000 chars; the hostname
 is resolved and **every** resolved address must be public (private, loopback,
 link-local/cloud-metadata, CGNAT, ULA, multicast and IPv4-mapped-IPv6 forms
 are refused — the `cor:api:130:02` classifier, ported with its tests from
-hadron-server); the connection is then **pinned** to the validated addresses
+amalit-server); the connection is then **pinned** to the validated addresses
 through a custom undici dispatcher lookup (SNI and Host keep the hostname),
 closing the DNS-rebinding TOCTOU; redirects re-run the full check per hop
 (max 3); one 30 s budget covers the whole chain *including DNS resolution and
@@ -130,7 +130,7 @@ npm run typecheck
 ## Deployment
 
 Komodo build → GHCR → `komodo_default`, internal-only (no Traefik route, no
-public DNS) — hadron-server reaches it at `http://hadrontool-webfetch:8080`.
+public DNS) — amalit-server reaches it at `http://hadrontool-webfetch:8080`.
 Secrets come from Doppler at runtime (the image bakes the Doppler CLI; Komodo
 sets only `DOPPLER_TOKEN`). There is no database and no public ingress:
 nothing to migrate, nothing to expose.

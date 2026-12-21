@@ -1,15 +1,15 @@
-# Agent dev guide — hadrontool-webfetch
+# Agent dev guide — amatool-webfetch
 
-**hadrontool-webfetch** is an independently-deployed, **stateless** web
-fetch/request capability tool for the Hadron platform: it gives headless LLM
+**amatool-webfetch** is an independently-deployed, **stateless** web
+fetch/request capability tool for the Amalit platform: it gives headless LLM
 runs a governed web surface (read pages, call HTTP APIs including POST)
 behind an SSRF-guarded, connection-pinned egress policy. Core
-(hadron-server) keeps the contract, identity, and ALL authorization; this
+(amalit-server) keeps the contract, identity, and ALL authorization; this
 tool executes fetches and nothing else.
 
-**Design issue: hadron-server#628** (decisions, phases, and the credential
-model). Sibling tools: `hadrontool-pdf` (the stateless template this repo
-copies) and `hadrontool-ms-exchange` (the `defineOp` ops-registry pattern).
+**Design issue: amalit-server#628** (decisions, phases, and the credential
+model). Sibling tools: `amatool-pdf` (the stateless template this repo
+copies) and `amatool-ms-exchange` (the `defineOp` ops-registry pattern).
 
 ## Commands
 
@@ -24,7 +24,7 @@ No database, no Prisma, no migrations — nothing to set up.
 ## Structure
 
 - `src/guard.ts` — the cor:api:130:02 egress policy. `isForbiddenAddress` /
-  `embeddedIpv4` are VERBATIM ports of hadron-server's `src/lib/webFetch.ts`
+  `embeddedIpv4` are VERBATIM ports of amalit-server's `src/lib/webFetch.ts`
   (PR-486-reviewed); keep them in sync with core until core delegates here.
 - `src/fetcher.ts` — the guarded engine: per-hop resolve → validate → PIN
   (custom undici dispatcher lookup; closes core's accepted resolve-then-fetch
@@ -33,7 +33,7 @@ No database, no Prisma, no migrations — nothing to set up.
   streaming byte cap (truncate + flag).
 - `src/ops/index.ts` — the operation registry (`fetch-url`, `check-url`,
   `http-request`); one zod schema per op via `defineOp`.
-- `src/convert.ts` — sanitize-html → turndown+GFM (the hadrontool-pdf
+- `src/convert.ts` — sanitize-html → turndown+GFM (the amatool-pdf
   pipeline, spec cor:cnv:010:01) + text/links extraction.
 - `src/routes/` — `ops` (bearer-gated internal plane), `health` (open).
 - Tests inject `FetcherDeps` fakes — no network, no DNS in the suite.
@@ -59,7 +59,7 @@ No database, no Prisma, no migrations — nothing to set up.
   `source: "external"` so core's framing can wrap it.
 - **Agent-agnostic.** No agent names in `src/` (Constitution Invariant #14).
 
-## Use of Hadron
+## Use of Amalit
 
 This tool has no memory of its own — work against the shared ones:
 
@@ -67,5 +67,5 @@ This tool has no memory of its own — work against the shared ones:
 - `hrn:mem:hadronmemory.com:specs` — product specs (`cor:api:130:02` is
   the egress policy this tool implements and hardens)
 
-Query Hadron before reading code/design (`hadron_find_nodes` → `hadron_get_node`),
+Query Amalit before reading code/design (`hadron_find_nodes` → `hadron_get_node`),
 and capture non-obvious findings as nodes the moment they emerge.

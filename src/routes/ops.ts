@@ -2,7 +2,7 @@
  * Operations plane — POST /ops/<operation> (internal, bearer-gated).
  *
  * Every response is JSON. Errors use the typed catalog (src/errors.ts) —
- * hadron-server's webfetchClient passes the `error` code through verbatim.
+ * amalit-server's webfetchClient passes the `error` code through verbatim.
  * There is no idempotency plane: the tool is stateless, so callers own
  * retry semantics (and must never auto-retry non-GET).
  */

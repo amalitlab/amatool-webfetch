@@ -1,7 +1,7 @@
 /**
- * Typed error catalog — stable public surface (hadron-server#628).
+ * Typed error catalog — stable public surface (amalit-server#628).
  *
- * Codes are the PUBLIC contract: hadron-server's webfetchClient passes them
+ * Codes are the PUBLIC contract: amalit-server's webfetchClient passes them
  * through to GraphQL `extensions.code` / run-tool errors verbatim, so their
  * meanings must stay stable. New codes may be added; existing ones never
  * change meaning.

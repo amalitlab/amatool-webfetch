@@ -1,6 +1,6 @@
 /**
  * Egress-guard unit tests. The address classifier cases are ported from
- * hadron-server's src/lib/webFetch.test.ts (PR-486) — the classic SSRF
+ * amalit-server's src/lib/webFetch.test.ts (PR-486) — the classic SSRF
  * bypass shapes — plus the pinning-resolver behavior this tool adds.
  */
 

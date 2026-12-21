@@ -1,5 +1,5 @@
 /**
- * Egress guard — the cor:api:130:02 policy, ported from hadron-server's
+ * Egress guard — the cor:api:130:02 policy, ported from amalit-server's
  * src/lib/webFetch.ts (PR-486-reviewed) with GraphQL errors swapped for this
  * tool's typed catalog.
  *
