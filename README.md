@@ -6,7 +6,7 @@ runs a governed web surface — read pages, probe links, call HTTP APIs
 (including POST) — behind an SSRF-guarded, connection-pinned egress policy.
 
 Design and decisions: amalit-server#628. This is the *stateless* capability-tool
-flavor (like [`amatool-pdf`](https://github.com/hadron-memory/hadrontool-pdf)):
+flavor (like [`amatool-pdf`](https://github.com/amalitlab/amatool-pdf)):
 no database, no keys, no connection records. When a fetch needs credentials,
 the caller supplies them inline; **all authorization happens in amalit-server**
 before a request reaches this service.
