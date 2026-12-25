@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { embeddedIpv4, isForbiddenAddress, parseUrl, resolvePinned } from './guard.js';
+import { embeddedIpv4s, ipv6Bytes, isForbiddenAddress, parseUrl, resolvePinned } from './guard.js';
 import { UrlForbiddenError, UrlUnresolvableError, ValidationError } from './errors.js';
 
 describe('isForbiddenAddress', () => {
@@ -61,13 +61,25 @@ describe('isForbiddenAddress', () => {
     expect(isForbiddenAddress('::808:808')).toBe(false); // 8.8.8.8
   });
 
-  it('embeddedIpv4 extracts from both textual shapes and ignores plain IPv6', () => {
-    expect(embeddedIpv4('::ffff:7f00:1')).toBe('127.0.0.1');
-    expect(embeddedIpv4('::ffff:192.168.0.1')).toBe('192.168.0.1');
-    expect(embeddedIpv4('::a9fe:a9fe')).toBe('169.254.169.254');
-    expect(embeddedIpv4('2606:4700:4700::1111')).toBeNull();
-    expect(embeddedIpv4('::1')).toBeNull(); // plain loopback, not embedded v4
-    expect(embeddedIpv4('::')).toBeNull();
+  it('embeddedIpv4s extracts from both textual shapes and ignores plain IPv6', () => {
+    // hadron-internal#171: the string helper embeddedIpv4 became ipv6Bytes + embeddedIpv4s.
+    const embedded = (ip: string) => embeddedIpv4s(ipv6Bytes(ip)!);
+    expect(embedded('::ffff:7f00:1')).toEqual(['127.0.0.1']);
+    expect(embedded('::ffff:192.168.0.1')).toEqual(['192.168.0.1']);
+    expect(embedded('::a9fe:a9fe')).toEqual(['169.254.169.254']);
+    expect(embedded('2606:4700:4700::1111')).toBeNull();
+    // `::1` and `::` now read as the compatible form (0.0.0.1, 0.0.0.0), as in
+    // amatool-mcp; 0/8 refuses both, so the verdict is unchanged.
+    expect(embedded('::1')).toEqual(['0.0.0.1']);
+    expect(embedded('::')).toEqual(['0.0.0.0']);
+    expect(isForbiddenAddress('::1')).toBe(true);
+    expect(isForbiddenAddress('::')).toBe(true);
+  });
+
+  it('ipv6Bytes drops a zone id and refuses what it cannot read', () => {
+    expect(ipv6Bytes('fe80::1%eth0')).toEqual(ipv6Bytes('fe80::1'));
+    expect(ipv6Bytes('1::2::3')).toBeNull();
+    expect(ipv6Bytes('::ffff:1.2.3.256')).toBeNull();
   });
 
   it('allows public IPv6', () => {

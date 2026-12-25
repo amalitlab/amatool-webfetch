@@ -3,9 +3,10 @@
  * src/lib/webFetch.ts (PR-486-reviewed) with GraphQL errors swapped for this
  * tool's typed catalog.
  *
- * `isForbiddenAddress` / `embeddedIpv4` are verbatim copies of the core
- * implementation — keep them in sync until core's importNode delegates its
- * fetch to this tool.
+ * `isForbiddenAddress` started as a verbatim copy of the core
+ * implementation; core has since added ranges, and the IPv4 an IPv6 address
+ * carries is now read by `embeddedIpv4s`, which is VERBATIM amatool-mcp's
+ * (hadron-internal#171, #172). Keep that helper identical in both tools.
  *
  * Unlike core's resolve-then-fetch (a documented, accepted TOCTOU for
  * user-initiated imports), this tool PINS the validated addresses: the
@@ -47,14 +48,17 @@ export function isForbiddenAddress(ip: string): boolean {
   }
   if (family === 6) {
     const lower = ip.toLowerCase();
-    // IPv4 embedded in IPv6 — mapped (::ffff:0:0/96) or the deprecated
-    // IPv4-compatible form (::/96) — must be validated by the IPv4 rules.
-    // BOTH textual shapes count: dotted (::ffff:127.0.0.1) AND hex
-    // (::ffff:7f00:1) — the hex form bypassed a dotted-only unwrap
-    // (PR-486 review, Codex P1 / Gemini critical).
-    const embedded = embeddedIpv4(lower);
-    if (embedded != null) return isForbiddenAddress(embedded);
-    if (lower === '::' || lower === '::1') return true; // unspecified + loopback
+    // An IPv6 address that carries an IPv4 one (mapped, SIIT, compatible,
+    // NAT64, 6to4, Teredo) is judged by the IPv4 rules on EVERY address it
+    // carries; a public one still passes (ruling QVY = A, hadron-internal#171).
+    // Read from the decoded bytes, so the dotted (::ffff:127.0.0.1) and hex
+    // (::ffff:7f00:1) shapes are the same address: the hex form bypassed a
+    // dotted-only unwrap (PR-486 review, Codex P1 / Gemini critical).
+    // `::` and `::1` are read as 0.0.0.0 and 0.0.0.1 there, refused by 0/8.
+    const bytes = ipv6Bytes(lower);
+    if (bytes === null) return true; // unparseable: never fetch it
+    const embedded = embeddedIpv4s(bytes);
+    if (embedded !== null) return embedded.some((v4) => isForbiddenAddress(v4));
     if (/^f[cd]/.test(lower)) return true; // fc00::/7 ULA
     if (/^fe[89ab]/.test(lower)) return true; // fe80::/10 link-local
     if (/^ff/.test(lower)) return true; // multicast
@@ -65,14 +69,15 @@ export function isForbiddenAddress(ip: string): boolean {
 }
 
 /**
- * Extract the IPv4 address embedded in an IPv4-mapped (::ffff:0:0/96) or
- * IPv4-compatible (::/96, deprecated but OS-honored) IPv6 literal, in EITHER
- * textual shape (dotted or hex groups). Returns null when the address is
- * plain IPv6. Works on the full 8-group expansion so `::` compression and
- * leading-zero variants can't dodge the check.
+ * The 16 bytes of an IPv6 literal, or null when it cannot be read. Works on
+ * the full 8-group expansion, with a trailing dotted quad folded into two
+ * groups, so `::` compression, leading zeros and the dotted/hex shapes can't
+ * dodge a range check. A zone id (`fe80::1%eth0`) is dropped first.
  */
-export function embeddedIpv4(ip6: string): string | null {
+export function ipv6Bytes(ip6: string): number[] | null {
   let s = ip6.toLowerCase();
+  const zone = s.indexOf('%');
+  if (zone !== -1) s = s.slice(0, zone);
   // Fold a trailing dotted-quad into two hex groups so the expansion below
   // is uniform.
   const dotted = s.match(/^(.*:)(\d+\.\d+\.\d+\.\d+)$/);
@@ -94,13 +99,45 @@ export function embeddedIpv4(ip6: string): string | null {
   const groups =
     halves.length === 2 ? [...head, ...Array<string>(missing).fill('0'), ...tail] : head;
   if (groups.length !== 8) return null;
-  const g = groups.map((x) => parseInt(x || '0', 16));
-  if (g.some((n) => Number.isNaN(n) || n < 0 || n > 0xffff)) return null;
-  const zeroTo = (i: number) => g.slice(0, i).every((n) => n === 0);
-  const isMapped = zeroTo(5) && g[5] === 0xffff;
-  const isCompat = zeroTo(6) && (g[6] !== 0 || g[7] > 1); // excludes :: and ::1 (plain v6)
-  if (!isMapped && !isCompat) return null;
-  return `${g[6] >> 8}.${g[6] & 255}.${g[7] >> 8}.${g[7] & 255}`;
+  if (groups.some((x) => !/^[0-9a-f]{0,4}$/.test(x))) return null;
+  return groups.flatMap((x) => {
+    const n = parseInt(x || '0', 16);
+    return [n >> 8, n & 0xff];
+  });
+}
+
+/**
+ * The IPv4 addresses an IPv6 address carries, read from its 16 bytes, or null
+ * when it carries none. Every embedding form goes through here, so each is
+ * judged by the same IPv4 rules:
+ *
+ * - `::ffff:0:0/96` IPv4-mapped, and `::ffff:0:0:0/96` SIIT IPv4-translated
+ *   (RFC 2765): the low 32 bits.
+ * - `::/96` IPv4-compatible (deprecated): the low 32 bits. `::` and `::1` fall
+ *   here too, as 0.0.0.0 and 0.0.0.1, both refused by the 0.0.0.0/8 rule.
+ * - `64:ff9b::/96` NAT64 well-known prefix (RFC 6052): the low 32 bits.
+ * - `2002::/16` 6to4 (RFC 3056): bytes 2-5.
+ * - `2001:0000::/32` Teredo (RFC 4380): the server (bytes 4-7) AND the client
+ *   (bytes 12-15, bit-inverted); a caller judges every address returned.
+ *
+ * Local-use NAT64 (`64:ff9b:1::/48`) is not here: its operator chooses where
+ * the IPv4 sits, so the guard refuses the prefix instead.
+ *
+ * Kept VERBATIM in amatool-webfetch `src/guard.ts`, so the two tool guards
+ * read embedded IPv4 by one rule (hadron-internal#171, #172; spec QVY = A:
+ * judge the address inside). Change both or neither.
+ */
+export function embeddedIpv4s(b: readonly number[]): string[] | null {
+  const zeros = (from: number, to: number): boolean => b.slice(from, to).every((x) => x === 0);
+  const v4 = (at: number, invert = 0): string => b.slice(at, at + 4).map((x) => x ^ invert).join('.');
+
+  if (zeros(0, 10) && b[10] === 0xff && b[11] === 0xff) return [v4(12)]; // ::ffff:0:0/96 mapped
+  if (zeros(0, 8) && b[8] === 0xff && b[9] === 0xff && zeros(10, 12)) return [v4(12)]; // ::ffff:0:0:0/96 SIIT
+  if (zeros(0, 12)) return [v4(12)]; // ::/96 compatible, incl. :: and ::1
+  if (b[0] === 0x00 && b[1] === 0x64 && b[2] === 0xff && b[3] === 0x9b && zeros(4, 12)) return [v4(12)]; // 64:ff9b::/96 NAT64
+  if (b[0] === 0x20 && b[1] === 0x02) return [v4(2)]; // 2002::/16 6to4
+  if (b[0] === 0x20 && b[1] === 0x01 && b[2] === 0x00 && b[3] === 0x00) return [v4(4), v4(12, 0xff)]; // 2001::/32 Teredo
+  return null;
 }
 
 /** Parse and structurally validate a caller-supplied URL (scheme + length). */
