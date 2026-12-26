@@ -57,6 +57,13 @@ export function isForbiddenAddress(ip: string): boolean {
     // `::` and `::1` are read as 0.0.0.0 and 0.0.0.1 there, refused by 0/8.
     const bytes = ipv6Bytes(lower);
     if (bytes === null) return true; // unparseable: never fetch it
+    // fec0::/10 site-local: deprecated (RFC 3879) but still routed by some
+    // hosts; it embeds no IPv4, so it is refused outright (hadron-internal#171,
+    // widened to match amatool-mcp; cor:api:130:02 "reserved")
+    if (bytes[0] === 0xfe && (bytes[1] & 0xc0) === 0xc0) return true;
+    // 64:ff9b:1::/48 local-use NAT64 (RFC 8215): local by definition, and the
+    // IPv4's position is the operator's choice, so refused outright
+    if (bytes[0] === 0x00 && bytes[1] === 0x64 && bytes[2] === 0xff && bytes[3] === 0x9b && bytes[4] === 0x00 && bytes[5] === 0x01) return true;
     const embedded = embeddedIpv4s(bytes);
     if (embedded !== null) return embedded.some((v4) => isForbiddenAddress(v4));
     if (/^f[cd]/.test(lower)) return true; // fc00::/7 ULA
