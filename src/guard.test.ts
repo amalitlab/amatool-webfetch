@@ -82,6 +82,27 @@ describe('isForbiddenAddress', () => {
     expect(ipv6Bytes('::ffff:1.2.3.256')).toBeNull();
   });
 
+  it('ipv6Bytes reads an empty group only where :: expands (a lone leading or trailing colon is refused)', () => {
+    // net.isIP refuses these first, so isForbiddenAddress never sees them; ipv6Bytes is exported, so it refuses them itself.
+    expect(ipv6Bytes(':1:2:3:4:5:6:7')).toBeNull();
+    expect(ipv6Bytes('1:2:3:4:5:6:7:')).toBeNull();
+    expect(ipv6Bytes(':1::2')).toBeNull();
+    expect(ipv6Bytes('1::2:')).toBeNull();
+    expect(ipv6Bytes(':::1')).toBeNull();
+    // :: still expands at the start, the end, the middle, and alone.
+    expect(ipv6Bytes('::1')).toEqual([...new Array(15).fill(0), 1]);
+    expect(ipv6Bytes('1::')).toEqual([0, 1, ...new Array(14).fill(0)]);
+    expect(ipv6Bytes('1::2')).toEqual([0, 1, ...new Array(12).fill(0), 0, 2]);
+    expect(ipv6Bytes('::')).toEqual(new Array(16).fill(0));
+    expect(ipv6Bytes('1:2:3:4:5:6:7:8')).toEqual([0, 1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 6, 0, 7, 0, 8]);
+  });
+
+  it('judges an address with a zone id by the address (the zone is dropped)', () => {
+    expect(isForbiddenAddress('fe80::1%eth0')).toBe(true); // link-local
+    expect(isForbiddenAddress('::ffff:127.0.0.1%eth0')).toBe(true); // mapped loopback
+    expect(isForbiddenAddress('2606:4700:4700::1111%eth0')).toBe(false); // public stays public
+  });
+
   it('allows public IPv6', () => {
     expect(isForbiddenAddress('2606:4700:4700::1111')).toBe(false);
   });
