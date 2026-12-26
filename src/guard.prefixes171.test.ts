@@ -37,6 +37,14 @@ describe('#171 site-local fec0::/10 — refused outright', () => {
   ])('refuses %s', (ip) => {
     expect(isForbiddenAddress(ip)).toBe(true);
   });
+
+  it.each([
+    '20c0::1', // second byte 0xc0 matches the /10's mask: only the first-byte check (0xfe) keeps it out
+    '26ff::1', // likewise, second byte 0xff
+    '2600:c000::1', // public, but its second byte is 0x00: it never reaches the mask, so it pins nothing alone
+  ])('allows the public neighbour %s', (ip) => {
+    expect(isForbiddenAddress(ip)).toBe(false);
+  });
 });
 
 describe('#171 prefixes through resolvePinned', () => {

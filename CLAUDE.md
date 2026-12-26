@@ -30,6 +30,8 @@ No database, no Prisma, no migrations — nothing to set up.
   amatool-mcp's `src/ssrfGuard.ts` one, with the same pin file
   (`guard.embeddedIpv4s.test.ts`): change both tools or neither
   (hadron-internal#171, #172).
+  `npm run check:helper-drift` (a CI step) compares the two copies.
+  `ipv6Bytes` is local to this tool and not shared.
 - `src/fetcher.ts` — the guarded engine: per-hop resolve → validate → PIN
   (custom undici dispatcher lookup; closes core's accepted resolve-then-fetch
   TOCTOU), manual redirects with per-hop revalidation, one abort budget

@@ -6,6 +6,8 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 
+// vi.mock is hoisted and covers this whole file: every test added here gets the stubbed isIP below. A test that
+// needs the real one belongs in another file.
 vi.mock('node:net', async (importOriginal) => {
   const real = await importOriginal<typeof import('node:net')>();
   return { ...real, isIP: (s: string) => (s === 'zz::1' ? 6 : real.isIP(s)) };

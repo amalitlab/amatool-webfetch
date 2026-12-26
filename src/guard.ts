@@ -21,6 +21,12 @@ import { UrlForbiddenError, UrlUnresolvableError, ValidationError } from './erro
 
 export const MAX_URL_CHARS = 2_000;
 
+/** The first six bytes of local-use NAT64, `64:ff9b:1::/48` (RFC 8215). */
+const LOCAL_USE_NAT64 = [0x00, 0x64, 0xff, 0x9b, 0x00, 0x01] as const;
+
+/** True when `bytes` starts with `prefix`. */
+const hasPrefix = (bytes: readonly number[], prefix: readonly number[]): boolean => prefix.every((x, i) => bytes[i] === x);
+
 /**
  * True when the address must not be fetched server-side. Covers the classic
  * bypass shapes: decimal IPv4 literals arrive here already normalized by the
@@ -63,7 +69,7 @@ export function isForbiddenAddress(ip: string): boolean {
     if (bytes[0] === 0xfe && (bytes[1] & 0xc0) === 0xc0) return true;
     // 64:ff9b:1::/48 local-use NAT64 (RFC 8215): local by definition, and the
     // IPv4's position is the operator's choice, so refused outright
-    if (bytes[0] === 0x00 && bytes[1] === 0x64 && bytes[2] === 0xff && bytes[3] === 0x9b && bytes[4] === 0x00 && bytes[5] === 0x01) return true;
+    if (hasPrefix(bytes, LOCAL_USE_NAT64)) return true;
     const embedded = embeddedIpv4s(bytes);
     if (embedded !== null) return embedded.some((v4) => isForbiddenAddress(v4));
     if (/^f[cd]/.test(lower)) return true; // fc00::/7 ULA
@@ -79,7 +85,12 @@ export function isForbiddenAddress(ip: string): boolean {
  * The 16 bytes of an IPv6 literal, or null when it cannot be read. Works on
  * the full 8-group expansion, with a trailing dotted quad folded into two
  * groups, so `::` compression, leading zeros and the dotted/hex shapes can't
- * dodge a range check. A zone id (`fe80::1%eth0`) is dropped first.
+ * dodge a range check. A zone id (`fe80::1%eth0`) is dropped first. Every
+ * group is 1-4 hex digits: an empty one is read only where `::` expands, so a
+ * lone leading or trailing colon is refused.
+ *
+ * Local to this tool: amatool-mcp decodes with its own parser, and only
+ * `embeddedIpv4s` is shared verbatim.
  */
 export function ipv6Bytes(ip6: string): number[] | null {
   let s = ip6.toLowerCase();
@@ -106,9 +117,9 @@ export function ipv6Bytes(ip6: string): number[] | null {
   const groups =
     halves.length === 2 ? [...head, ...Array<string>(missing).fill('0'), ...tail] : head;
   if (groups.length !== 8) return null;
-  if (groups.some((x) => !/^[0-9a-f]{0,4}$/.test(x))) return null;
+  if (groups.some((x) => !/^[0-9a-f]{1,4}$/.test(x))) return null;
   return groups.flatMap((x) => {
-    const n = parseInt(x || '0', 16);
+    const n = parseInt(x, 16);
     return [n >> 8, n & 0xff];
   });
 }
@@ -130,11 +141,16 @@ export function ipv6Bytes(ip6: string): number[] | null {
  * Local-use NAT64 (`64:ff9b:1::/48`) is not here: its operator chooses where
  * the IPv4 sits, so the guard refuses the prefix instead.
  *
- * Kept VERBATIM in amatool-webfetch `src/guard.ts`, so the two tool guards
- * read embedded IPv4 by one rule (hadron-internal#171, #172; spec QVY = A:
- * judge the address inside). Change both or neither.
+ * `b` must be the 16 bytes of an IPv6 address: any other length throws a
+ * RangeError instead of reading at the wrong offsets.
+ *
+ * Kept VERBATIM in both tools (amatool-mcp `src/ssrfGuard.ts`, amatool-webfetch
+ * `src/guard.ts`), so the two guards read embedded IPv4 by one rule (spec
+ * QVY = A: judge the address inside). `npm run check:helper-drift` compares
+ * this copy with the other tool's in CI. Change both or neither.
  */
 export function embeddedIpv4s(b: readonly number[]): string[] | null {
+  if (b.length !== 16) throw new RangeError(`embeddedIpv4s needs the 16 bytes of an IPv6 address, not ${b.length}`);
   const zeros = (from: number, to: number): boolean => b.slice(from, to).every((x) => x === 0);
   const v4 = (at: number, invert = 0): string => b.slice(at, at + 4).map((x) => x ^ invert).join('.');
 
